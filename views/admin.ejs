@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bartaa — Admin Panel</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<%
+  const initials = (user.name || 'AD').split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+  const maxItemCount = Math.max(1, analytics.donations.water, analytics.donations.food, analytics.donations.candles);
+%>
+<div class="page-wrapper">
+  <div class="phone-frame">
+
+    <div class="hero" style="padding:16px 20px;text-align:left;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="hero-title" style="font-size:17px">Admin panel</div>
+        <div class="hero-sub" style="font-size:11px"><%= user.name %> · Platform management</div>
+      </div>
+      <a href="/profile" title="Profile" style="text-decoration:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;position:relative;z-index:2;flex-shrink:0;min-width:38px;"><%= initials %></a>
+    </div>
+
+    <div class="form-body">
+
+      <div class="admin-tabs">
+        <button type="button" class="atab active" onclick="switchTab(this,'tab-qa')">Q&amp;A manager</button>
+        <button type="button" class="atab" onclick="switchTab(this,'tab-verify')">Relief centers</button>
+        <button type="button" class="atab" onclick="switchTab(this,'tab-analytics')">Analytics</button>
+      </div>
+
+      <p id="admin-msg" class="status-msg" role="status" aria-live="polite" style="margin-top:0;margin-bottom:10px"></p>
+
+      <!-- Q&A Tab -->
+      <div id="tab-qa">
+        <div class="sect-label" style="margin-top:0">Chatbot Q&amp;A — live knowledge base</div>
+
+        <div id="qa-list">
+          <% qaList.forEach(item => {
+            const badgeClass = item.status === 'Active' ? 'badge-green' : item.status === 'Outdated' ? 'badge-amber' : 'badge-red';
+          %>
+            <div class="card" data-qa-id="<%= item.id %>">
+              <div class="card-row">
+                <div style="flex:1">
+                  <div class="card-title" data-qa-q><%= item.question %></div>
+                  <div class="card-sub" style="margin-top:3px">Keywords: <span data-qa-kw><%= item.keyword %></span></div>
+                  <div class="card-sub" style="margin-top:3px">Answer: <span data-qa-a><%= item.answer %></span> · <%= item.updatedLabel %></div>
+                </div>
+                <span class="badge <%= badgeClass %>" data-qa-badge><%= item.status %></span>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn-sm" onclick="toggleQaEdit(this)">Edit</button>
+                <button type="button" class="btn-sm <%= item.status === 'Disabled' ? 'primary' : 'danger' %>" onclick="toggleQaStatus(this)">
+                  <%= item.status === 'Disabled' ? 'Enable' : 'Disable' %>
+                </button>
+              </div>
+              <form class="inline-panel js-qa-edit-form" hidden>
+                <div class="field-group">
+                  <label class="field-label">Question</label>
+                  <input class="field-input" name="question" value="<%= item.question %>" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Keywords (comma-separated)</label>
+                  <input class="field-input" name="keyword" value="<%= item.keyword %>" required>
+                </div>
+                <div class="field-group" style="margin-bottom:8px">
+                  <label class="field-label">Answer</label>
+                  <textarea class="field-input" name="answer" rows="2" required><%= item.answer %></textarea>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn-sm primary">Save Q&amp;A</button>
+                  <button type="button" class="btn-sm" onclick="this.closest('form').hidden=true">Cancel</button>
+                </div>
+              </form>
+            </div>
+          <% }); %>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('new-qa-form').hidden = !document.getElementById('new-qa-form').hidden">
+          + Add new Q&amp;A entry
+        </button>
+
+        <form id="new-qa-form" class="inline-panel" hidden>
+          <div class="sect-label" style="margin-top:0">New chatbot Q&amp;A</div>
+          <div class="field-group">
+            <label class="field-label" for="qa-q">Question</label>
+            <input class="field-input" id="qa-q" required placeholder="e.g. Emergency helpline numbers">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="qa-kw">Keywords (comma-separated)</label>
+            <input class="field-input" id="qa-kw" required placeholder="helpline, phone, 999, call">
+          </div>
+          <div class="field-group" style="margin-bottom:8px">
+            <label class="field-label" for="qa-a">Answer</label>
+            <textarea class="field-input" id="qa-a" rows="2" required placeholder="Dial 999 for emergency rescue..."></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:6px">Save Q&amp;A entry</button>
+        </form>
+      </div>
+
+      <!-- Relief Centers Tab -->
+      <div id="tab-verify" style="display:none">
+        <div class="sect-label" style="margin-top:0">Manage &amp; verify relief centers</div>
+
+        <div id="centers-list">
+          <% centers.forEach(center => {
+            const badgeClass = center.status === 'Verified' ? 'badge-green' : center.status === 'Pending' ? 'badge-amber' : 'badge-red';
+          %>
+            <div class="card" data-center-id="<%= center.id %>">
+              <div class="card-row">
+                <div style="flex:1">
+                  <div class="card-title" data-center-name><%= center.name %></div>
+                  <div class="card-sub"><span data-center-org><%= center.org %></span> · <span data-center-district><%= center.district %></span></div>
+                  <div class="card-sub" data-center-address><%= center.address %></div>
+                </div>
+                <span class="badge <%= badgeClass %>" data-center-badge><%= center.status %></span>
+              </div>
+              <div class="btn-row">
+                <% if (center.status === 'Pending') { %>
+                  <button type="button" class="btn-sm primary" onclick="setCenterStatus(this, 'Verified')">Verify</button>
+                  <button type="button" class="btn-sm danger" onclick="setCenterStatus(this, 'Rejected')">Reject</button>
+                <% } else { %>
+                  <button type="button" class="btn-sm" onclick="toggleCenterEdit(this)">Edit</button>
+                  <% if (center.status !== 'Verified') { %>
+                    <button type="button" class="btn-sm primary" onclick="setCenterStatus(this, 'Verified')">Verify</button>
+                  <% } %>
+                  <button type="button" class="btn-sm danger" onclick="removeCenter(this)">Remove</button>
+                <% } %>
+              </div>
+              <form class="inline-panel js-center-edit-form" hidden>
+                <div class="field-group">
+                  <label class="field-label">Center name</label>
+                  <input class="field-input" name="name" value="<%= center.name %>" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">Organization</label>
+                  <input class="field-input" name="org" value="<%= center.org %>" required>
+                </div>
+                <div class="field-group">
+                  <label class="field-label">District</label>
+                  <select class="field-input" name="district" required>
+                    <% districts.forEach(d => { %>
+                      <option value="<%= d %>" <%= d === center.district ? 'selected' : '' %>><%= d %></option>
+                    <% }); %>
+                  </select>
+                </div>
+                <div class="field-group" style="margin-bottom:8px">
+                  <label class="field-label">Address</label>
+                  <input class="field-input" name="address" value="<%= center.address %>" required>
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn-sm primary">Save center</button>
+                  <button type="button" class="btn-sm" onclick="this.closest('form').hidden=true">Cancel</button>
+                </div>
+              </form>
+            </div>
+          <% }); %>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="document.getElementById('new-center-form').hidden = !document.getElementById('new-center-form').hidden">
+          + Add verified relief center
+        </button>
+
+        <form id="new-center-form" class="inline-panel" hidden>
+          <div class="sect-label" style="margin-top:0">New relief center</div>
+          <div class="field-group">
+            <label class="field-label" for="nc-name">Center name</label>
+            <input class="field-input" id="nc-name" required placeholder="Center name">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="nc-org">Organization</label>
+            <input class="field-input" id="nc-org" required placeholder="Organization">
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="nc-district">District</label>
+            <select class="field-input" id="nc-district" required>
+              <% districts.forEach(d => { %>
+                <option value="<%= d %>" <%= d === 'Sylhet' ? 'selected' : '' %>><%= d %></option>
+              <% }); %>
+            </select>
+          </div>
+          <div class="field-group" style="margin-bottom:8px">
+            <label class="field-label" for="nc-address">Address</label>
+            <input class="field-input" id="nc-address" required placeholder="Street, area">
+          </div>
+          <button type="submit" class="btn btn-primary" style="margin-top:6px">Add relief center</button>
+        </form>
+      </div>
+
+      <!-- Analytics Tab -->
+      <div id="tab-analytics" style="display:none">
+        <div class="sect-label" style="margin-top:0">Live donation totals (<%= analytics.donations.count %> pledges · ৳ <%= analytics.donations.totalBdt.toLocaleString() %>)</div>
+        <div class="card">
+          <div class="progress-wrap">
+            <div class="progress-row"><span>Water bottles</span><span><%= analytics.donations.water.toLocaleString() %> donated</span></div>
+            <div class="progress-bg"><div class="progress-fill" style="width:<%= Math.round((analytics.donations.water / maxItemCount) * 100) %>%"></div></div>
+          </div>
+          <div class="progress-wrap">
+            <div class="progress-row"><span>Food packs</span><span><%= analytics.donations.food.toLocaleString() %> donated</span></div>
+            <div class="progress-bg"><div class="progress-fill blue" style="width:<%= Math.round((analytics.donations.food / maxItemCount) * 100) %>%"></div></div>
+          </div>
+          <div class="progress-wrap" style="margin-bottom:0">
+            <div class="progress-row"><span>Candles</span><span><%= analytics.donations.candles.toLocaleString() %> donated</span></div>
+            <div class="progress-bg"><div class="progress-fill amber" style="width:<%= Math.round((analytics.donations.candles / maxItemCount) * 100) %>%"></div></div>
+          </div>
+        </div>
+
+        <div class="sect-label">Live report stats</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-num"><%= analytics.reports.total %></div><div class="stat-lbl">Total reports</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--green-mid)"><%= analytics.reports.resolved %></div><div class="stat-lbl">Resolved</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:#E24B4A"><%= analytics.reports.critical %></div><div class="stat-lbl">Critical</div></div>
+          <div class="stat-box"><div class="stat-num" style="color:var(--amber-text)"><%= analytics.reports.inProgress %></div><div class="stat-lbl">In progress</div></div>
+        </div>
+      </div>
+
+      <form action="/logout" method="POST" style="margin-top:16px">
+        <button class="btn btn-outline" type="submit">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </button>
+      </form>
+      <div style="height:16px"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const adminMsg = document.getElementById('admin-msg');
+function showAdminMsg(text, isError) {
+  adminMsg.className = isError ? 'status-msg error' : 'status-msg';
+  adminMsg.textContent = text;
+}
+
+function switchTab(btn, tabId) {
+  document.querySelectorAll('.atab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  ['tab-qa','tab-verify','tab-analytics'].forEach(id => {
+    document.getElementById(id).style.display = id === tabId ? 'block' : 'none';
+  });
+}
+
+function toggleQaEdit(btn) {
+  const form = btn.closest('[data-qa-id]').querySelector('.js-qa-edit-form');
+  form.hidden = !form.hidden;
+}
+
+async function toggleQaStatus(btn) {
+  const card = btn.closest('[data-qa-id]');
+  const badge = card.querySelector('[data-qa-badge]');
+  const nextStatus = badge.textContent.trim() === 'Disabled' ? 'Active' : 'Disabled';
+
+  const res = await fetch(`/api/qa/${encodeURIComponent(card.dataset.qaId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: nextStatus })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAdminMsg(data.error || 'Could not update Q&A status.', true);
+
+  badge.textContent = data.entry.status;
+  badge.className = `badge ${data.entry.status === 'Active' ? 'badge-green' : 'badge-red'}`;
+  btn.textContent = data.entry.status === 'Disabled' ? 'Enable' : 'Disable';
+  btn.className = `btn-sm ${data.entry.status === 'Disabled' ? 'primary' : 'danger'}`;
+  showAdminMsg(`Q&A status set to ${data.entry.status}.`);
+}
+
+document.getElementById('new-qa-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    question: document.getElementById('qa-q').value.trim(),
+    keyword: document.getElementById('qa-kw').value.trim(),
+    answer: document.getElementById('qa-a').value.trim()
+  };
+  const res = await fetch('/api/qa', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) return showAdminMsg(data.error || 'Could not add Q&A.', true);
+  window.location.reload();
+});
+
+document.addEventListener('submit', async (e) => {
+  const qaForm = e.target.closest('.js-qa-edit-form');
+  if (qaForm) {
+    e.preventDefault();
+    const card = qaForm.closest('[data-qa-id]');
+    const payload = {
+      question: qaForm.elements.question.value.trim(),
+      keyword: qaForm.elements.keyword.value.trim(),
+      answer: qaForm.elements.answer.value.trim(),
+      status: 'Active'
+    };
+    const res = await fetch(`/api/qa/${encodeURIComponent(card.dataset.qaId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return showAdminMsg(data.error || 'Could not save Q&A.', true);
+    card.querySelector('[data-qa-q]').textContent = data.entry.question;
+    card.querySelector('[data-qa-kw]').textContent = data.entry.keyword;
+    card.querySelector('[data-qa-a]').textContent = data.entry.answer;
+    const badge = card.querySelector('[data-qa-badge]');
+    badge.className = 'badge badge-green';
+    badge.textContent = 'Active';
+    qaForm.hidden = true;
+    showAdminMsg('Chatbot Q&A updated.');
+    return;
+  }
+
+  const centerForm = e.target.closest('.js-center-edit-form');
+  if (centerForm) {
+    e.preventDefault();
+    const card = centerForm.closest('[data-center-id]');
+    const payload = {
+      name: centerForm.elements.name.value.trim(),
+      org: centerForm.elements.org.value.trim(),
+      district: centerForm.elements.district.value,
+      address: centerForm.elements.address.value.trim()
+    };
+    const res = await fetch(`/api/centers/${encodeURIComponent(card.dataset.centerId)}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) return showAdminMsg(data.error || 'Could not update center.', true);
+    card.querySelector('[data-center-name]').textContent = data.center.name;
+    card.querySelector('[data-center-org]').textContent = data.center.org;
+    card.querySelector('[data-center-district]').textContent = data.center.district;
+    card.querySelector('[data-center-address]').textContent = data.center.address;
+    centerForm.hidden = true;
+    showAdminMsg('Relief center updated.');
+  }
+});
+
+function toggleCenterEdit(btn) {
+  const form = btn.closest('[data-center-id]').querySelector('.js-center-edit-form');
+  form.hidden = !form.hidden;
+}
+
+async function setCenterStatus(btn, status) {
+  const card = btn.closest('[data-center-id]');
+  const res = await fetch(`/api/centers/${encodeURIComponent(card.dataset.centerId)}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  const data = await res.json();
+  if (!res.ok) return showAdminMsg(data.error || 'Could not update center status.', true);
+  window.location.reload();
+}
+
+async function removeCenter(btn) {
+  const card = btn.closest('[data-center-id]');
+  const res = await fetch(`/api/centers/${encodeURIComponent(card.dataset.centerId)}`, {
+    method: 'DELETE'
+  });
+  const data = await res.json();
+  if (!res.ok) return showAdminMsg(data.error || 'Could not remove center.', true);
+  card.remove();
+  showAdminMsg('Relief center removed.');
+}
+
+document.getElementById('new-center-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const payload = {
+    name: document.getElementById('nc-name').value.trim(),
+    org: document.getElementById('nc-org').value.trim(),
+    district: document.getElementById('nc-district').value,
+    address: document.getElementById('nc-address').value.trim()
+  };
+  const res = await fetch('/api/centers', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  });
+  const data = await res.json();
+  if (!res.ok) return showAdminMsg(data.error || 'Could not add center.', true);
+  window.location.reload();
+});
+</script>
+</body>
+</html>

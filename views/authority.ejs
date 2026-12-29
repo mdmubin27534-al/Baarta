@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bartaa — Authority Panel</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<%
+  const initials = (user.name || 'AU').split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+%>
+<div class="page-wrapper">
+  <div class="phone-frame">
+
+    <div class="hero hero-blue" style="padding:16px 20px;text-align:left;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="hero-title" style="font-size:17px">Authority panel</div>
+        <div class="hero-sub-blue" style="font-size:11px"><%= user.name %> · Emergency response</div>
+      </div>
+      <a href="/profile" title="Profile" style="text-decoration:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:600;position:relative;z-index:2;flex-shrink:0;min-width:38px;"><%= initials %></a>
+    </div>
+
+    <div class="form-body">
+
+      <div class="stats-grid">
+        <div class="stat-box"><div class="stat-num" style="color:#E24B4A" id="active-reports"><%= stats.activeReports %></div><div class="stat-lbl">Active reports</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--green-mid)" id="resolved-today"><%= stats.resolvedToday %></div><div class="stat-lbl">Resolved today</div></div>
+        <div class="stat-box"><div class="stat-num" style="color:var(--amber-text)" id="rescue-sent"><%= stats.rescueSent %></div><div class="stat-lbl">Rescue sent</div></div>
+        <div class="stat-box"><div class="stat-num" id="relief-centers"><%= stats.reliefCenters %></div><div class="stat-lbl">Verified centers</div></div>
+      </div>
+
+      <form class="filter-row" method="GET" action="/authority">
+        <select class="field-input" name="district" onchange="this.form.submit()">
+          <option value="">All districts (<%= reports.length %>)</option>
+          <% districts.forEach(d => { %>
+            <option value="<%= d %>" <%= d === selectedDistrict ? 'selected' : '' %>><%= d %></option>
+          <% }); %>
+        </select>
+        <% if (selectedDistrict) { %>
+          <a href="/authority" class="btn-sm" style="text-decoration:none;text-align:center;flex:0 0 auto">Clear</a>
+        <% } %>
+      </form>
+
+      <div class="sect-label">District reports (newest first)</div>
+      <p id="dashboard-message" class="report-message" role="status" aria-live="polite"></p>
+
+      <% if (reports.length === 0) { %>
+        <div class="card"><div class="card-sub">No reports match this filter.</div></div>
+      <% } %>
+
+      <% reports.forEach(report => {
+        const badgeClass = report.status === 'Critical' ? 'badge-red' : report.status === 'Resolved' ? 'badge-green' : report.status === 'Rescue sent' ? 'badge-blue' : 'badge-amber';
+      %>
+        <div class="card" data-report-id="<%= report.id %>">
+          <div class="card-row">
+            <div style="flex:1">
+              <div class="card-title"><%= report.title %></div>
+              <div class="card-sub" style="margin-top:4px">
+                <span class="district-tag"><%= report.district %></span>
+                <span><%= report.category %> · <%= report.reportedLabel %></span>
+              </div>
+              <% if (report.description) { %>
+                <div class="card-sub" style="margin-top:4px"><%= report.description %></div>
+              <% } %>
+            </div>
+            <span class="badge <%= badgeClass %>" data-report-status><%= report.status %></span>
+          </div>
+
+          <div class="authority-note" data-note-box <%= report.authorityNote ? '' : 'hidden' %>>
+            <strong>Note:</strong> <span data-note-text><%= report.authorityNote %></span>
+          </div>
+
+          <form class="note-form js-note-form">
+            <input class="field-input" type="text" name="note" maxlength="240" placeholder="Attach response note..." value="<%= report.authorityNote || '' %>">
+            <button type="submit">Save note</button>
+          </form>
+
+          <% if (report.status !== 'Resolved') { %>
+            <div class="report-actions" style="display:flex;gap:8px;margin-top:10px">
+              <% if (report.status !== 'Rescue sent') { %>
+                <button class="resp-btn js-report-status" data-status="Rescue sent" style="flex:1;margin-top:0">Mark rescue sent</button>
+              <% } %>
+              <button class="resp-btn blue js-report-status" data-status="Resolved" style="flex:1;margin-top:0"><%= report.status === 'Rescue sent' ? 'Aid delivered' : 'Mark resolved' %></button>
+            </div>
+          <% } %>
+        </div>
+      <% }); %>
+
+      <form action="/logout" method="POST" style="margin-top:8px">
+        <button class="btn btn-outline" type="submit">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </button>
+      </form>
+      <div style="height:16px"></div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const dashboardMessage = document.getElementById('dashboard-message');
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('.js-report-status');
+  if (!button) return;
+  const card = button.closest('[data-report-id]');
+  const buttons = card.querySelectorAll('.js-report-status');
+  buttons.forEach(item => { item.disabled = true; });
+  dashboardMessage.textContent = '';
+  dashboardMessage.className = 'report-message';
+
+  try {
+    const response = await fetch(`/api/reports/${encodeURIComponent(card.dataset.reportId)}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: button.dataset.status })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not update this report.');
+
+    const badge = card.querySelector('[data-report-status]');
+    badge.textContent = result.report.status;
+    badge.className = `badge ${result.report.status === 'Resolved' ? 'badge-green' : result.report.status === 'Rescue sent' ? 'badge-blue' : 'badge-amber'}`;
+    document.getElementById('active-reports').textContent = result.stats.activeReports;
+    document.getElementById('resolved-today').textContent = result.stats.resolvedToday;
+    document.getElementById('rescue-sent').textContent = result.stats.rescueSent;
+
+    const actions = card.querySelector('.report-actions');
+    if (result.report.status === 'Resolved') {
+      if (actions) actions.remove();
+    } else if (actions) {
+      actions.innerHTML = '<button class="resp-btn blue js-report-status" data-status="Resolved" style="flex:1;margin-top:0">Aid delivered</button>';
+    }
+  } catch (error) {
+    dashboardMessage.className = 'report-message error';
+    dashboardMessage.textContent = error.message;
+    buttons.forEach(item => { item.disabled = false; });
+  }
+});
+
+document.addEventListener('submit', async event => {
+  const form = event.target.closest('.js-note-form');
+  if (!form) return;
+  event.preventDefault();
+  const card = form.closest('[data-report-id]');
+  const noteInput = form.elements.note;
+  const note = noteInput.value.trim();
+  if (!note) return;
+
+  dashboardMessage.textContent = '';
+  dashboardMessage.className = 'report-message';
+
+  try {
+    const response = await fetch(`/api/reports/${encodeURIComponent(card.dataset.reportId)}/note`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ note })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'Could not save note.');
+
+    const noteBox = card.querySelector('[data-note-box]');
+    noteBox.hidden = false;
+    noteBox.querySelector('[data-note-text]').textContent = result.report.authorityNote;
+    dashboardMessage.textContent = 'Response note saved without changing report status.';
+  } catch (error) {
+    dashboardMessage.className = 'report-message error';
+    dashboardMessage.textContent = error.message;
+  }
+});
+</script>
+</body>
+</html>

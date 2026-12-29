@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bartaa — Donation Calculator</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <div class="phone-frame">
+
+    <div class="hero" style="padding:16px 20px;text-align:left;display:flex;align-items:center;gap:12px">
+      <button onclick="window.location.href='/citizen'" style="background:rgba(255,255,255,0.15);border:none;width:34px;height:34px;border-radius:50%;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;z-index:2;">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+      </button>
+      <div>
+        <div class="hero-title" style="font-size:17px">Donation calculator</div>
+        <div class="hero-sub" style="font-size:11px">Calculate &amp; confirm your relief plan</div>
+      </div>
+    </div>
+
+    <div class="form-body" style="padding-bottom:12px">
+
+      <div class="sect-label">Choose verified center</div>
+      <div class="field-group">
+        <select class="field-input" id="center-select">
+          <% centers.forEach(center => { %>
+            <option value="<%= center.id %>"><%= center.name %> (<%= center.district %>)</option>
+          <% }); %>
+        </select>
+      </div>
+
+      <div class="sect-label">Enter quantities</div>
+      <div class="card">
+        <div class="donate-row">
+          <span class="donate-lbl">Water</span>
+          <input class="donate-input" type="number" id="water" value="10" min="0" oninput="calcTotal()">
+          <span class="donate-unit">bottles</span>
+        </div>
+        <div class="donate-row">
+          <span class="donate-lbl">Food packs</span>
+          <input class="donate-input" type="number" id="food" value="5" min="0" oninput="calcTotal()">
+          <span class="donate-unit">packs</span>
+        </div>
+        <div class="donate-row">
+          <span class="donate-lbl">Candles</span>
+          <input class="donate-input" type="number" id="candles" value="12" min="0" oninput="calcTotal()">
+          <span class="donate-unit">pcs</span>
+        </div>
+        <div class="total-box">
+          <span class="total-lbl">Estimated total</span>
+          <span class="total-val" id="total">৳ 680</span>
+        </div>
+      </div>
+
+      <div class="sect-label">Unit prices</div>
+      <div class="card">
+        <div style="font-size:13px;color:var(--text-secondary);line-height:2.2">
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border-light);padding-bottom:6px;margin-bottom:6px">
+            <span>Water bottle (1.5L)</span><span style="color:var(--text-primary);font-weight:500">৳ <%= prices.water %></span>
+          </div>
+          <div style="display:flex;justify-content:space-between;border-bottom:1px solid var(--border-light);padding-bottom:6px;margin-bottom:6px">
+            <span>Food pack (family meal)</span><span style="color:var(--text-primary);font-weight:500">৳ <%= prices.food %></span>
+          </div>
+          <div style="display:flex;justify-content:space-between">
+            <span>Candle (single)</span><span style="color:var(--text-primary);font-weight:500">৳ <%= prices.candles %></span>
+          </div>
+        </div>
+      </div>
+
+      <div id="donate-msg" class="status-msg" role="status" aria-live="polite"></div>
+      <button class="btn btn-primary" type="button" id="confirm-donate-btn" onclick="confirmDonation()">Confirm donation plan</button>
+
+      <div class="sect-label">My confirmed donations</div>
+      <div id="donation-history">
+        <% if (donations.length === 0) { %>
+          <div class="card" id="no-donations"><div class="card-sub">No donations confirmed yet.</div></div>
+        <% } %>
+        <% donations.forEach(d => { %>
+          <div class="card">
+            <div class="card-row">
+              <div>
+                <div class="card-title"><%= d.centerName %></div>
+                <div class="card-sub"><%= d.water %> water · <%= d.food %> food · <%= d.candles %> candles · <%= d.createdLabel %></div>
+              </div>
+              <span class="badge badge-green">৳ <%= d.total.toLocaleString() %></span>
+            </div>
+          </div>
+        <% }); %>
+      </div>
+
+      <div style="height:12px"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="bnav-item" onclick="window.location.href='/citizen'">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="bnav-item" onclick="window.location.href='/centers'">
+        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Centers</span>
+      </div>
+      <div class="bnav-item" onclick="window.location.href='/citizen#report'">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Report</span>
+      </div>
+      <div class="bnav-item active" onclick="window.location.href='/donate'">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Donate</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const UNIT_PRICES = {
+  water: <%= prices.water %>,
+  food: <%= prices.food %>,
+  candles: <%= prices.candles %>
+};
+
+function calcTotal() {
+  const w = Math.max(0, parseInt(document.getElementById('water').value, 10) || 0);
+  const f = Math.max(0, parseInt(document.getElementById('food').value, 10) || 0);
+  const c = Math.max(0, parseInt(document.getElementById('candles').value, 10) || 0);
+  const total = (w * UNIT_PRICES.water) + (f * UNIT_PRICES.food) + (c * UNIT_PRICES.candles);
+  document.getElementById('total').textContent = '৳ ' + total.toLocaleString();
+}
+calcTotal();
+
+async function confirmDonation() {
+  const msg = document.getElementById('donate-msg');
+  const btn = document.getElementById('confirm-donate-btn');
+  msg.className = 'status-msg';
+  msg.textContent = '';
+  btn.disabled = true;
+
+  const payload = {
+    centerId: document.getElementById('center-select').value,
+    water: parseInt(document.getElementById('water').value, 10) || 0,
+    food: parseInt(document.getElementById('food').value, 10) || 0,
+    candles: parseInt(document.getElementById('candles').value, 10) || 0
+  };
+
+  try {
+    const res = await fetch('/api/donations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not confirm donation.');
+
+    const d = data.donation;
+    msg.textContent = `Donation plan confirmed (৳ ${d.total.toLocaleString()}) for ${d.centerName}.`;
+
+    const empty = document.getElementById('no-donations');
+    if (empty) empty.remove();
+
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `
+      <div class="card-row">
+        <div>
+          <div class="card-title"></div>
+          <div class="card-sub"></div>
+        </div>
+        <span class="badge badge-green"></span>
+      </div>
+    `;
+    card.querySelector('.card-title').textContent = d.centerName;
+    card.querySelector('.card-sub').textContent = `${d.water} water · ${d.food} food · ${d.candles} candles · ${d.createdLabel}`;
+    card.querySelector('.badge').textContent = `৳ ${d.total.toLocaleString()}`;
+    document.getElementById('donation-history').prepend(card);
+  } catch (err) {
+    msg.className = 'status-msg error';
+    msg.textContent = err.message;
+  } finally {
+    btn.disabled = false;
+  }
+}
+</script>
+</body>
+</html>

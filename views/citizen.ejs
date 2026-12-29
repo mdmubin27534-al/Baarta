@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bartaa — Citizen Panel</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<%
+  const initials = (user.name || 'CT').split(/\s+/).map(p => p[0]).slice(0, 2).join('').toUpperCase();
+%>
+<div class="page-wrapper">
+  <div class="phone-frame">
+
+    <div class="hero" style="padding:16px 20px;text-align:left;display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div class="hero-title" style="font-size:17px">Bartaa</div>
+        <div class="hero-sub" style="font-size:11px">Hi, <%= user.name %> · <%= user.district || 'Citizen' %></div>
+      </div>
+      <a href="/profile" title="Profile" style="text-decoration:none;width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,0.2);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;font-size:13px;cursor:pointer;flex-shrink:0;min-width:38px;position:relative;z-index:2;"><%= initials %></a>
+    </div>
+
+    <div class="alert-bar">
+      <div class="alert-dot"></div>
+      <span>Active flood alert — <%= activeCentersCount %> verified relief centers open</span>
+    </div>
+
+    <div class="form-body" style="padding-bottom:0">
+
+      <div class="sect-label">Live flood chatbot</div>
+
+      <div class="chat-area" id="chat-area">
+        <div class="msg-bot">Hello <%= user.name.split(' ')[0] %>! Ask me about flood updates, verified relief centers, reporting an emergency, or how to donate.</div>
+      </div>
+
+      <div class="chips">
+        <% qaChips.forEach(item => { %>
+          <button type="button" class="chip" onclick="sendChip('<%= item.question.replace(/'/g, "\\'") %>')"><%= item.question.replace(/\?$/, '') %></button>
+        <% }); %>
+      </div>
+
+      <div class="chat-input-row" style="margin-bottom:16px">
+        <input type="text" id="chat-input" placeholder="Ask about flood status, shelters, donations..." onkeydown="if(event.key==='Enter') sendMsg()">
+        <button class="send-btn" type="button" onclick="sendMsg()" aria-label="Send message">
+          <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+      </div>
+
+      <form id="report-form" class="card report-form" hidden>
+        <div class="sect-label" style="margin-top:0">Report a flood issue</div>
+        <div class="field-group">
+          <label class="field-label" for="report-category">Category</label>
+          <select class="field-input" id="report-category" name="category" required>
+            <% categories.forEach(cat => { %>
+              <option value="<%= cat %>"><%= cat %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="report-title">Issue summary</label>
+          <input class="field-input" id="report-title" name="title" type="text" maxlength="100" required placeholder="e.g. Family stranded on rooftop">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="report-district">District</label>
+          <select class="field-input" id="report-district" name="district" required>
+            <option value="">Select district</option>
+            <% districts.forEach(d => { %>
+              <option value="<%= d %>" <%= d === user.district ? 'selected' : '' %>><%= d %></option>
+            <% }); %>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="report-description">Description</label>
+          <textarea class="field-input report-details" id="report-description" name="description" maxlength="500" rows="3" placeholder="Location landmark, number of people, water depth..."></textarea>
+        </div>
+        <label class="urgent-check" for="report-urgent">
+          <input type="checkbox" id="report-urgent" name="urgent">
+          <span>Mark as urgent (life-threatening emergency — flags as Critical)</span>
+        </label>
+        <p id="report-message" class="report-message" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" type="submit">Submit report</button>
+        <button class="btn btn-outline" type="button" onclick="closeReportForm()">Cancel</button>
+      </form>
+
+      <div class="sect-label">My reported issues</div>
+      <div id="issue-list">
+        <% reports.forEach(report => {
+          const badgeClass = report.status === 'Critical' ? 'badge-red' : report.status === 'Resolved' ? 'badge-green' : report.status === 'Rescue sent' ? 'badge-blue' : 'badge-amber';
+        %>
+          <div class="card">
+            <div class="card-row">
+              <div style="flex:1">
+                <div class="card-title"><%= report.title %></div>
+                <div class="card-sub">
+                  <span class="district-tag"><%= report.district %></span>
+                  <span><%= report.category %> · <%= report.reportedLabel %></span>
+                </div>
+                <% if (report.description) { %>
+                  <div class="card-sub" style="margin-top:4px"><%= report.description %></div>
+                <% } %>
+              </div>
+              <span class="badge <%= badgeClass %>"><%= report.status %></span>
+            </div>
+            <% if (report.authorityNote) { %>
+              <div class="authority-note"><strong>Authority note:</strong> <%= report.authorityNote %></div>
+            <% } %>
+          </div>
+        <% }); %>
+      </div>
+      <p id="empty-issues" class="empty-issues" <%= reports.length ? 'hidden' : '' %>>No reports yet. Tap Report below to submit an issue.</p>
+
+      <div style="height:16px"></div>
+    </div>
+
+    <div class="bottom-nav">
+      <div class="bnav-item active" onclick="window.location.href='/citizen'">
+        <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <span>Home</span>
+      </div>
+      <div class="bnav-item" onclick="window.location.href='/centers'">
+        <svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span>Centers</span>
+      </div>
+      <button type="button" class="bnav-item" onclick="openReportForm()" aria-controls="report-form">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>Report</span>
+      </button>
+      <div class="bnav-item" onclick="window.location.href='/donate'">
+        <svg viewBox="0 0 24 24"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        <span>Donate</span>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function setReportMessage(message, isError) {
+  const el = document.getElementById('report-message');
+  el.textContent = message;
+  el.classList.toggle('error', Boolean(isError));
+}
+
+function openReportForm() {
+  const form = document.getElementById('report-form');
+  form.hidden = false;
+  form.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  document.getElementById('report-title').focus();
+}
+
+function closeReportForm() {
+  const form = document.getElementById('report-form');
+  form.reset();
+  form.hidden = true;
+  setReportMessage('', false);
+}
+
+if (window.location.hash === '#report') {
+  openReportForm();
+}
+
+function buildReportCard(report) {
+  const card = document.createElement('div');
+  card.className = 'card';
+
+  const row = document.createElement('div');
+  row.className = 'card-row';
+
+  const content = document.createElement('div');
+  content.style.flex = '1';
+
+  const title = document.createElement('div');
+  title.className = 'card-title';
+  title.textContent = report.title;
+
+  const sub = document.createElement('div');
+  sub.className = 'card-sub';
+  const tag = document.createElement('span');
+  tag.className = 'district-tag';
+  tag.textContent = report.district;
+  const meta = document.createElement('span');
+  meta.textContent = ` ${report.category} · ${report.reportedLabel}`;
+  sub.append(tag, meta);
+
+  content.append(title, sub);
+
+  if (report.description) {
+    const desc = document.createElement('div');
+    desc.className = 'card-sub';
+    desc.style.marginTop = '4px';
+    desc.textContent = report.description;
+    content.appendChild(desc);
+  }
+
+  const badge = document.createElement('span');
+  badge.className = `badge ${report.status === 'Critical' ? 'badge-red' : 'badge-amber'}`;
+  badge.textContent = report.status;
+
+  row.append(content, badge);
+  card.appendChild(row);
+  return card;
+}
+
+document.getElementById('report-form').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const form = event.currentTarget;
+  const payload = {
+    category: form.elements.category.value,
+    title: form.elements.title.value.trim(),
+    district: form.elements.district.value,
+    description: form.elements.description.value.trim(),
+    urgent: form.elements.urgent.checked
+  };
+
+  if (!payload.title || !payload.district) {
+    setReportMessage('Please provide an issue summary and district.', true);
+    return;
+  }
+
+  try {
+    const res = await fetch('/api/reports', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Could not submit report.');
+
+    const list = document.getElementById('issue-list');
+    list.prepend(buildReportCard(data.report));
+    document.getElementById('empty-issues').hidden = true;
+    form.reset();
+    form.hidden = true;
+    setReportMessage('', false);
+    list.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (err) {
+    setReportMessage(err.message, true);
+  }
+});
+
+async function askBot(text) {
+  addMsg(text, 'user');
+  try {
+    const res = await fetch('/api/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: text })
+    });
+    const data = await res.json();
+    addMsg(data.reply || 'Unable to reach chatbot right now.', 'bot');
+  } catch {
+    addMsg('Connection issue. Please try again or dial 999 for emergencies.', 'bot');
+  }
+}
+
+function sendMsg() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  askBot(text);
+}
+
+function sendChip(text) {
+  askBot(text);
+}
+
+function addMsg(text, type) {
+  const area = document.getElementById('chat-area');
+  const div = document.createElement('div');
+  div.className = type === 'user' ? 'msg-user' : 'msg-bot';
+  div.textContent = text;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+</script>
+</body>
+</html>

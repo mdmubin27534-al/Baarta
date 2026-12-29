@@ -1,0 +1,204 @@
+{
+  "users": [
+    {
+      "id": "user-citizen-1",
+      "name": "Bishnu Roy",
+      "email": "citizen@bartaa.org",
+      "phone": "+880 1711-000101",
+      "district": "Sylhet",
+      "role": "citizen",
+      "passwordHash": "4988500af961f7876bb3ba99840d355f:46c00e8850acdc8e2f31c0c89c7c11f7ef5540ff1633ac8940ec9c6669e3ec60c5de9ff5df96f840a53e088045a44f42abb720f11d263a49963bb4c732b87702",
+      "createdAt": 1796928071480
+    },
+    {
+      "id": "user-authority-1",
+      "name": "Sylhet Flood Control",
+      "email": "authority@bartaa.gov.bd",
+      "phone": "+880 1711-000202",
+      "district": "Sylhet",
+      "role": "authority",
+      "passwordHash": "099e8db2f72b1f6b0c5a77b4c18fb326:0eb535b3f954bb7c5a6cc5275d8a6ff0cdb00cd7d4343b1a8cdf5dd2a2af065637019385a7dabf6ccc19b4f3f25ac8492a6b37de98e1a343364a09a77452549e",
+      "createdAt": 1796323271480
+    },
+    {
+      "id": "user-admin-1",
+      "name": "Bartaa Core Admin",
+      "email": "admin@bartaa.org",
+      "phone": "+880 1711-000303",
+      "district": "Dhaka",
+      "role": "admin",
+      "passwordHash": "b84d003722659a77c652e78d397433f6:02775c6e9bf2782b27178691c94f6acf670c5431d390df97edf329ae25416e4ffc70b2ac96ef61c899d282828149b4e147ecd374419b2e7a2b337409983e4b20",
+      "createdAt": 1794940871480
+    }
+  ],
+  "reports": [
+    {
+      "id": "report-1",
+      "uid": "user-citizen-1",
+      "reporterName": "Bishnu Roy",
+      "category": "Rescue needed",
+      "title": "Family stranded on rooftop near Surma embankment",
+      "district": "Sylhet",
+      "description": "Water entered ground floor rapidly; 4 people including 2 children waiting on roof.",
+      "urgent": true,
+      "status": "Critical",
+      "authorityNote": "Boat unit #4 dispatched from Osmani Stadium.",
+      "createdAt": 1797531971480
+    },
+    {
+      "id": "report-2",
+      "uid": "user-citizen-1",
+      "reporterName": "Bishnu Roy",
+      "category": "Road blocked",
+      "title": "Companiganj main road submerged",
+      "district": "Sunamganj",
+      "description": "Knee-deep water blocking supply vehicles near bridge.",
+      "urgent": false,
+      "status": "Pending",
+      "authorityNote": "",
+      "createdAt": 1797529271480
+    },
+    {
+      "id": "report-3",
+      "uid": "user-citizen-1",
+      "reporterName": "Bishnu Roy",
+      "category": "Food & water shortage",
+      "title": "Food packs running low at community shelter",
+      "district": "Netrokona",
+      "description": "Around 45 families sheltering; dry rations needed by evening.",
+      "urgent": false,
+      "status": "Rescue sent",
+      "authorityNote": "Relief truck departed regional depot at 10:30 AM.",
+      "createdAt": 1797522071480
+    },
+    {
+      "id": "report-4",
+      "uid": "user-citizen-1",
+      "reporterName": "Bishnu Roy",
+      "category": "Food & water shortage",
+      "title": "Drinking water shortage — Habiganj village",
+      "district": "Habiganj",
+      "description": "Tube wells submerged; oral saline and bottled water requested.",
+      "urgent": false,
+      "status": "Resolved",
+      "authorityNote": "200 water bottles delivered to Union Parishad point.",
+      "createdAt": 1797511271480,
+      "resolvedAt": 1797525671480
+    }
+  ],
+  "centers": [
+    {
+      "id": "center-1",
+      "name": "Osmani Stadium Relief Hub",
+      "org": "District Administration",
+      "district": "Sylhet",
+      "address": "Rikabibazar, Sylhet 3100",
+      "status": "Verified",
+      "createdAt": 1796668871480
+    },
+    {
+      "id": "center-2",
+      "name": "BDRCS Sylhet Unit",
+      "org": "Bangladesh Red Crescent Society",
+      "district": "Sylhet",
+      "address": "Chowhatta, Sylhet",
+      "status": "Verified",
+      "createdAt": 1796841671480
+    },
+    {
+      "id": "center-3",
+      "name": "DC Office Relief Center",
+      "org": "Government Relief Office",
+      "district": "Sunamganj",
+      "address": "Collectorate Road, Sunamganj",
+      "status": "Verified",
+      "createdAt": 1797100871480
+    },
+    {
+      "id": "center-4",
+      "name": "Companiganj Govt Primary School",
+      "org": "Upazila Disaster Committee",
+      "district": "Sylhet",
+      "address": "Thana Bazar, Companiganj",
+      "status": "Verified",
+      "createdAt": 1797187271480
+    },
+    {
+      "id": "center-5",
+      "name": "Osmaniganj Community Shelter",
+      "org": "Local Youth Aid NGO",
+      "district": "Netrokona",
+      "address": "Station Road, Netrokona",
+      "status": "Pending",
+      "createdAt": 1797518471480
+    }
+  ],
+  "donations": [
+    {
+      "id": "don-1",
+      "uid": "user-citizen-1",
+      "donorName": "Bishnu Roy",
+      "centerId": "center-2",
+      "centerName": "BDRCS Sylhet Unit",
+      "water": 24,
+      "food": 10,
+      "candles": 20,
+      "total": 1380,
+      "createdAt": 1797460871480
+    },
+    {
+      "id": "don-2",
+      "uid": "user-citizen-1",
+      "donorName": "Bishnu Roy",
+      "centerId": "center-3",
+      "centerName": "DC Office Relief Center",
+      "water": 15,
+      "food": 6,
+      "candles": 10,
+      "total": 810,
+      "createdAt": 1797514871480
+    }
+  ],
+  "qa": [
+    {
+      "id": "qa-1",
+      "question": "What is the flood situation in Sylhet?",
+      "keyword": "sylhet, flood, level, update, situation",
+      "answer": "Sylhet Surma river is 2.3m above danger level. Verified centers at Osmani Stadium and BDRCS Sylhet are open 24/7 for shelter and supplies.",
+      "status": "Active",
+      "updatedAt": 1797529271480
+    },
+    {
+      "id": "qa-2",
+      "question": "Where can I donate?",
+      "keyword": "donate, donation, water, food, candle, contribute, bKash",
+      "answer": "You can pledge water, food packs, and candles to any verified relief center using the Donate tab in the bottom navigation.",
+      "status": "Active",
+      "updatedAt": 1797522071480
+    },
+    {
+      "id": "qa-3",
+      "question": "How do I report a flood issue?",
+      "keyword": "report, issue, rescue, emergency, help, urgent",
+      "answer": "Tap \"Report\" in the bottom navigation, choose a category and district, describe the situation, and check Urgent for life-threatening emergencies. For immediate danger, also dial 999.",
+      "status": "Active",
+      "updatedAt": 1797518471480
+    },
+    {
+      "id": "qa-4",
+      "question": "Which relief centers are active?",
+      "keyword": "relief, center, centers, shelter, shelters, active, open",
+      "answer": "Verified centers are listed in the Centers tab — including Osmani Stadium Relief Hub (Sylhet), BDRCS Sylhet Unit, and DC Office Relief Center (Sunamganj).",
+      "status": "Active",
+      "updatedAt": 1797525671480
+    },
+    {
+      "id": "qa-5",
+      "question": "Sunamganj evacuation routes",
+      "keyword": "sunamganj, route, evacuation, road",
+      "answer": "Primary evacuation route via Sylhet-Sunamganj highway; boats stationed at Jagannathpur ghat.",
+      "status": "Outdated",
+      "updatedAt": 1797514871480
+    }
+  ]
+}

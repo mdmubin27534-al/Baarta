@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bartaa — Sign In</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<div class="page-wrapper">
+  <div class="phone-frame">
+
+    <div class="hero">
+      <div class="hero-logo">
+        <svg viewBox="0 0 24 24"><path d="M12 3.2S6.2 10 6.2 14.5a5.8 5.8 0 0 0 11.6 0C17.8 10 12 3.2 12 3.2Z"/></svg>
+      </div>
+      <div class="hero-title">Welcome back</div>
+      <div class="hero-sub">Sign in to your Bartaa account</div>
+    </div>
+
+    <div class="form-body">
+      <form id="signin-form" action="/signin" method="POST">
+        <div class="field-group">
+          <label class="field-label" for="email">Email address</label>
+          <input class="field-input" type="email" name="email" placeholder="you@example.com" id="email" required>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="pw">Password</label>
+          <div class="pass-wrap">
+            <input class="field-input" type="password" name="password" placeholder="Enter your password" id="pw" required>
+            <button class="eye-btn" onclick="togglePw('pw', this)" type="button" aria-label="Show password">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="error-msg" style="<%= error ? 'display:block' : 'display:none' %>; font-size:12px; color:var(--red-text); margin-top:4px; padding:8px 12px; background:var(--red-bg); border-radius:var(--radius-sm);">
+          <%= error || '' %>
+        </div>
+
+        <button class="btn btn-primary" type="submit">Sign in</button>
+      </form>
+
+      <div class="demo-box">
+        <div>Quick demo account (Citizen):</div>
+        <div class="demo-box-actions">
+          <button type="button" class="demo-chip" onclick="fillDemo('citizen@bartaa.org','Citizen@123')">Fill Citizen Demo</button>
+        </div>
+      </div>
+
+      <div class="link-txt">Don't have an account? <a href="/signup">Sign up free</a></div>
+
+      <div class="divider">
+        <div class="divider-line"></div>
+        <div class="divider-txt">Are you staff?</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <a class="staff-card" href="/staff-signin">
+        <div class="staff-card-left">
+          <div class="staff-icon">
+            <svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+          </div>
+          <div>
+            <div class="staff-label">Authority / Admin sign in</div>
+            <div class="staff-sub">For team-provisioned accounts only</div>
+          </div>
+        </div>
+        <svg class="staff-arrow" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+<script>
+function togglePw(id, btn) {
+  const inp = document.getElementById(id);
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+  btn.querySelector('svg').innerHTML = inp.type === 'text'
+    ? '<path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/>'
+    : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>';
+}
+
+function fillDemo(email, password) {
+  document.getElementById('email').value = email;
+  document.getElementById('pw').value = password;
+}
+
+document.getElementById('signin-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = document.getElementById('error-msg');
+  err.style.display = 'none';
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('pw').value;
+
+  const res = await fetch('/signin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+    body: JSON.stringify({ email, password })
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    err.textContent = data.error || 'Invalid email or password.';
+    err.style.display = 'block';
+    return;
+  }
+  window.location.href = data.redirectTo;
+});
+</script>
+</body>
+</html>
