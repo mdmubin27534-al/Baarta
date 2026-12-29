@@ -1,3 +1,5 @@
+> **New version:** see backend/README.md, frontend/README.md and docs/DEPLOYMENT.md. The notes below describe the old Express app.
+
 # Bartaa — Flood Response Platform
 ### Node.js + Express + EJS Frontend
 

@@ -1,0 +1,81 @@
+import { expect, test, type Page } from '@playwright/test'
+
+async function login(page: Page, email: string) {
+  await page.goto('/signin')
+  await page.getByLabel('Email address').fill(email)
+  await page.getByLabel('Password').fill('Password123')
+  await page.getByRole('button', { name: 'Sign in' }).click()
+}
+const logout = async (page: Page) => {
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await expect(page.getByRole('heading', { name: 'Welcome back' })).toBeVisible()
+}
+
+test('citizen, authority and admin workflow', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', e => errors.push(e.message))
+  page.on('dialog', d => d.accept())
+
+  await page.goto('/signup')
+  await page.getByLabel('Full name').fill('Rina')
+  await page.getByLabel('Email address').fill('rina@test.local')
+  await page.getByLabel('District').selectOption('Sylhet')
+  await page.getByLabel('Password').fill('Password123')
+  await page.getByRole('button', { name: 'Create account' }).click()
+  await expect(page.getByRole('heading', { name: 'Hi, Rina' })).toBeVisible()
+  await logout(page)
+
+  await login(page, 'rina@test.local')
+  await page.getByLabel('Category').selectOption('Rescue needed')
+  await page.getByLabel('Issue summary').fill('Stuck on roof')
+  await page.getByLabel('District').selectOption('Sylhet')
+  await page.getByLabel(/Urgent/).check()
+  await page.getByRole('button', { name: 'Submit report' }).click()
+  await expect(page.getByText('Report submitted.')).toBeVisible()
+  await expect(page.getByText('Critical', { exact: true })).toBeVisible()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await page.getByRole('link', { name: 'Centers' }).click()
+  await page.getByLabel('Center name').fill('School Hub')
+  await page.getByLabel('Organization').fill('NGO')
+  await page.getByLabel('Center district').selectOption('Sylhet')
+  await page.getByLabel('Address').fill('Road 1')
+  await page.getByRole('button', { name: 'Send for review' }).click()
+  await expect(page.getByText(/after an admin verifies/)).toBeVisible()
+  await page.getByRole('link', { name: 'Home' }).click()
+  await logout(page)
+
+  await login(page, 'authority@test.local')
+  await page.getByText('Stuck on roof').click()
+  await page.getByRole('button', { name: 'Rescue sent' }).click()
+  await expect(page.locator('.badge')).toHaveText('Rescue sent')
+  await page.getByRole('link', { name: 'Back to reports' }).click()
+  await logout(page)
+
+  await login(page, 'admin@test.local')
+  await page.getByRole('button', { name: 'Centers' }).click()
+  await page.getByRole('button', { name: 'Verify' }).click()
+  await expect(page.getByText(/Road 1, Sylhet: Verified/)).toBeVisible()
+  await logout(page)
+
+  await login(page, 'rina@test.local')
+  await expect(page.locator('.badge')).toHaveText('Rescue sent')
+  await page.getByRole('link', { name: 'Centers' }).click()
+  await expect(page.locator('.card-title', { hasText: 'School Hub' })).toBeVisible()
+  await page.getByRole('link', { name: 'Donate' }).click()
+  await page.getByLabel(/Water/).fill('5')
+  await page.getByRole('button', { name: 'Record pledge' }).click()
+  await expect(page.getByText('Pledge recorded.')).toBeVisible()
+  await page.goto('/admin')
+  await expect(page.getByRole('heading', { name: 'Hi, Rina' })).toBeVisible()
+  await logout(page)
+
+  await login(page, 'admin@test.local')
+  await expect(page.getByText(/BDT 100 from 1 pledges/)).toBeVisible()
+  await page.getByRole('button', { name: 'Chatbot' }).click()
+  await page.getByLabel('Question').fill('Where is boat help?')
+  await page.getByLabel(/Keywords/).fill('boat')
+  await page.getByLabel('Answer').fill('Submit an urgent report.')
+  await page.getByRole('button', { name: 'Add answer' }).click()
+  await expect(page.locator('.card-title', { hasText: 'Where is boat help?' })).toBeVisible()
+  expect(errors).toEqual([])
+})
